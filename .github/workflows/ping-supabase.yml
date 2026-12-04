@@ -14,13 +14,16 @@ jobs:
     steps:
       - name: Query passwords table
         run: |
-          STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
+          RESPONSE=$(curl -s -w "\n%{http_code}" \
             "${{ secrets.SUPABASE_URL }}/rest/v1/passwords?select=id&limit=1" \
             -H "apikey: ${{ secrets.SUPABASE_ANON_KEY }}" \
             -H "Authorization: Bearer ${{ secrets.SUPABASE_ANON_KEY }}" \
             -H "Prefer: count=exact")
+          STATUS=$(echo "$RESPONSE" | tail -n1)
+          BODY=$(echo "$RESPONSE" | sed '$d')
           if [ "$STATUS" != "200" ]; then
             echo "Supabase ping failed with status $STATUS"
+            echo "Response: $BODY"
             exit 1
           fi
           echo "Supabase is active (HTTP $STATUS)"
