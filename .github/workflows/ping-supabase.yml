@@ -12,8 +12,9 @@ jobs:
   ping:
     runs-on: ubuntu-latest
     steps:
-      - name: Query passwords table
+      - name: Ping Supabase (DB + Auth)
         run: |
+          # DB activity (PostgREST)
           RESPONSE=$(curl -s -w "\n%{http_code}" \
             "${{ secrets.SUPABASE_URL }}/rest/v1/passwords?select=id&limit=1" \
             -H "apikey: ${{ secrets.SUPABASE_ANON_KEY }}" \
@@ -25,11 +26,17 @@ jobs:
           STATUS=$(echo "$RESPONSE" | tail -n1)
           BODY=$(echo "$RESPONSE" | sed '$d')
           if [ "$STATUS" != "200" ]; then
-            echo "Supabase ping failed with status $STATUS"
+            echo "Supabase DB ping failed with status $STATUS"
             echo "Response: $BODY"
             exit 1
           fi
-          echo "Supabase is active (HTTP $STATUS)"
+          echo "DB ping OK (HTTP $STATUS)"
+
+          # Auth activity (counts as API activity too)
+          AUTH_STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
+            "${{ secrets.SUPABASE_URL }}/auth/v1/health" \
+            -H "apikey: ${{ secrets.SUPABASE_ANON_KEY }}")
+          echo "Auth health ping (HTTP $AUTH_STATUS)"
 
       - name: Keepalive - prevent GitHub from disabling scheduled workflows
         if: always()
