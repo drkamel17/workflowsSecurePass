@@ -18,7 +18,10 @@ jobs:
             "${{ secrets.SUPABASE_URL }}/rest/v1/passwords?select=id&limit=1" \
             -H "apikey: ${{ secrets.SUPABASE_ANON_KEY }}" \
             -H "Authorization: Bearer ${{ secrets.SUPABASE_ANON_KEY }}" \
-            -H "Prefer: count=exact")
+            -H "Prefer: count=exact") || {
+            echo "curl failed (exit $?). Check that SUPABASE_URL secret is set correctly (e.g. https://<ref>.supabase.co)."
+            exit 1
+          }
           STATUS=$(echo "$RESPONSE" | tail -n1)
           BODY=$(echo "$RESPONSE" | sed '$d')
           if [ "$STATUS" != "200" ]; then
